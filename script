@@ -1,0 +1,27 @@
+#!/bin/bash
+
+# === CONFIGURACIÓN DE RUTAS ===
+CARPETA_PRINCIPAL="/home/kali/respaldo_principal"
+CARPETA_ANTIGUOS="/home/kali/respaldo_antiguos"
+
+mkdir -p "$CARPETA_PRINCIPAL"
+mkdir -p "$CARPETA_ANTIGUOS"
+
+# === VARIABLES ===
+FECHA=$(date +"%Y%m%d-%H%M%S")
+NUM_RES=$(ls $CARPETA_PRINCIPAL | wc -l)
+NUM_RES=$((NUM_RES + 1))
+ARCHIVO="respaldo-${FECHA}-${NUM_RES}.pcap"
+
+# === CAPTURA DE RED POR 10s ===
+tshark -a duration:10 -w "$CARPETA_PRINCIPAL/$ARCHIVO"
+
+# === CLASIFICACIÓN DE RESPALDOS ===
+# < 7 días se quedan en principal (no se hace nada)
+
+# 7-15 días → mover
+find "$CARPETA_PRINCIPAL" -type f -mtime +7 -mtime -15 -exec mv {} "$CARPETA_ANTIGUOS" \;
+
+# > 15 días → eliminar
+find "$CARPETA_PRINCIPAL" -type f -mtime +15 -exec rm {} \;
+find "$CARPETA_ANTIGUOS" -type f -mtime +15 -exec rm {} \;
